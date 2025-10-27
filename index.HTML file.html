@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Clínica 24h</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f7ff;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .container {
+      background: #ffffff;
+      margin-top: 40px;
+      padding: 25px 35px;
+      border-radius: 15px;
+      box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+      width: 400px;
+    }
+    h2, h3 { text-align: center; color: #003366; }
+    label { font-weight: bold; color: #003366; }
+    input, select {
+      width: 100%; padding: 8px; margin-top: 5px; margin-bottom: 15px;
+      border-radius: 8px; border: 1px solid #b3c6e6; font-size: 14px;
+    }
+    button {
+      width: 100%; padding: 10px; background: #4d79ff; border: none;
+      border-radius: 8px; color: white; font-size: 16px; cursor: pointer;
+      font-weight: bold; transition: 0.3s;
+      margin-top: 5px;
+    }
+    button:hover { background: #335eea; }
+    ul { padding-left: 20px; color: #003366; }
+    #confirmacao {
+      background: #e6f7e6;
+      border-left: 5px solid #2e8b57;
+      padding: 12px;
+      margin-top: 15px;
+      border-radius: 8px;
+      color: #1f5e3d;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Clínica Lazer 24h</h2>
+    <p style="text-align:center; color:#4d79ff;">Agendamento de Atendimentos</p>
+    <label>Médico Responsável:</label>
+    <select id="medico">
+      <option value="Dra. Yasmin - Clínica Geral">Dra. Yasmin Leite Borges - Clínica Geral</option>
+      <option value="Dra. Gabrielle - Pediatra">Dra. Gabrielle Limão - Pediatra</option>
+      <option value="Dra. Ana Beatriz - Ortopedista">Dra. Ana Beatriz Ferreira Almeida - Ortopedista</option>
+    </select>
+    <label>Nome do Paciente:</label>
+    <input type="text" id="paciente" placeholder="Digite o nome do paciente">
+    <label>WhatsApp do Paciente (com DDD):</label>
+    <input type="text" id="telefone" placeholder="Ex: 11987654321">
+    <label>Data do Atendimento:</label>
+    <input type="date" id="data">
+    <label>Horário do Atendimento:</label>
+    <select id="horario"></select>
+    <button onclick="registrar()">Confirmar Atendimento</button>
+
+     <!-- Aqui foi feita a dição do botão verde de Baixar a planilha em Excel -->
+
+    <button onclick="baixarExcel()" style="background:#00994d;">Baixar Planilha Excel</button>
+    <div id="confirmacao"></div>
+    <h3>Atendimentos Registrados:</h3>
+    <ul id="lista"></ul>
+  </div>
+  <script>
+    const medicosWhatsApp = {
+      "Dra. Yasmin - Clínica Geral": "11984893277",
+      "Dra. Gabrielle - Pediatra": "11987946688",
+      "Dra. Ana Beatriz - Ortopedista": "11994449809"
+    };
+
+    // Função adicionada para armazenar os atendimentos confirmados, podemos ver que aqui em cima podemos adicionar e alterar as informações do médicos cadastrados.
+
+    let atendimentos = [];
+    function preencherHorarios() {
+      let select = document.getElementById("horario");
+      for (let h = 0; h < 24; h++) {
+        for (let m = 0; m < 60; m += 30) {
+          let hora = (h < 10 ? "0"+h:h) + ":" + (m < 10 ? "0"+m:m);
+          select.innerHTML += `<option value="${hora}">${hora}</option>`;
+        }
+      }
+    }
+    window.onload = preencherHorarios;
+    function registrar() {
+      let medico = document.getElementById("medico").value;
+      let paciente = document.getElementById("paciente").value.trim();
+      let telefone = document.getElementById("telefone").value.trim();
+      let data = document.getElementById("data").value;
+      let horario = document.getElementById("horario").value;
+      let lista = document.getElementById("lista");
+      let telefoneMedico = medicosWhatsApp[medico];
+      if (!paciente) return alert("Digite o nome do paciente");
+      if (!telefone || isNaN(telefone)) return alert("Digite um número de WhatsApp válido");
+      if (!data) return alert("Selecione a data do atendimento");
+      let partes = data.split("-");
+      let dataFormatada = partes[2] + "/" + partes[1] + "/" + partes[0];
+
+      // Salva as funções aqui, não é necessário nenhuma adição daqui em diante, pois se trata de funcionamentos obrigatórios.
+
+      atendimentos.push({
+        Paciente: paciente,
+        Medico: medico,
+        Data: dataFormatada,
+        Horario: horario,
+        WhatsApp: telefone
+      });
+      let msgPaciente = `Olá ${paciente}! Seu atendimento foi confirmado.\n\nMédico(a): ${medico}\nData: ${dataFormatada}\nHorário: ${horario}\n\nClínica Lazer 24h agradece!`;
+      let urlPaciente = `https://wa.me/55${telefone}?text=` + encodeURIComponent(msgPaciente);
+      let msgMedico = `Olá ${medico}!\nNovo atendimento confirmado:\n\nPaciente: ${paciente}\nData: ${dataFormatada}\nHorário: ${horario}`;
+      let urlMedico = `https://wa.me/55${telefoneMedico}?text=` + encodeURIComponent(msgMedico);
+      document.getElementById("confirmacao").style.display = "block";
+      document.getElementById("confirmacao").innerHTML = `✅ Atendimento armazenado e mensagens enviadas.`
+      let item = document.createElement("li");
+      item.textContent = `${paciente} será atendido por ${medico} no dia ${dataFormatada} às ${horario}`;
+      lista.appendChild(item);
+      window.open(urlPaciente, "_blank");
+      window.open(urlMedico, "_blank");
+      document.getElementById("paciente").value = "";
+      document.getElementById("telefone").value = "";
+      document.getElementById("data").value = "";
+    }
+    // Aqui foi adicionada a função para gerar a planilha após a confirmação do agendamento.
+
+    function baixarExcel() {
+      let planilha = XLSX.utils.json_to_sheet(atendimentos);
+      let workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, planilha, "Atendimentos");
+      XLSX.writeFile(workbook, "atendimentos_clinica_24h.xlsx");
+    }
+  </script>
+</body>
+</html>
